@@ -35,3 +35,12 @@ ekf:
   gate_probability: 0.9999
   confirmation_hits: 2
   max_missed_scans: 4
+
+trust_fusion:
+  gamma: 2.0
+  epsilon: 0.001
+  confirmation_scans: 3
+  confirmation_trust: 2.2
+  min_radars: 2
+  maintenance_trust: 0.5
+  max_missed_scans: 4

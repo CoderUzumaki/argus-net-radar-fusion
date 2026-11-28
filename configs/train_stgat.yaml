@@ -40,3 +40,16 @@ training:
   cpu_threads: 2
   window_block_size: 8
   episode_group_size: 8
+
+baselines:
+  epochs: 3
+  cnn_channels: 24
+  cnn_kernel: 5
+  static_dim: 16
+  static_heads: 2
+  static_layers: 2
+  consensus_radius_m: 180.0
+  consensus_doppler_m_s: 160.0
+  consensus_min_peer_radars: 2
+  eval_workers: 4
+  severity_levels: [0.25, 0.50, 1.0]

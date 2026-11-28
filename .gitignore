@@ -54,6 +54,7 @@ data/checkpoints/*
 results/*
 !results/.gitkeep
 !results/benchmark_summary.csv
+!results/severity_sweep.csv
 !results/benchmark_table.tex
 !results/figures/
 results/figures/*

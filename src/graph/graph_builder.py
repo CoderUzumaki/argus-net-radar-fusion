@@ -8,7 +8,7 @@ import torch
 from torch_geometric.data import HeteroData
 import yaml
 
-from src.baselines.unprotected_ekf import track_scans
+from src.baselines.unprotected_ekf import RadarInnovations, track_scans
 from src.graph.feature_extractor import FeatureExtractor, ScanFeatures
 from src.simulator.airspace import DEFAULT_SCENARIO
 from src.simulator.episode_runner import RadarScan
@@ -48,10 +48,21 @@ class GraphBuilder:
         for index, scan in enumerate(scans):
             dt = times_s[index] - times_s[index - 1] if index else None
             lagged = innovations[index - 1] if index else {}
-            current = self.extractor.extract(scan, innovations[index], lagged, previous, dt)
-            graphs.append(self._build_scan(current, previous, dt))
-            previous = current
+            graph, previous = self.build_scan(scan, innovations[index], lagged, previous, dt)
+            graphs.append(graph)
         return graphs
+
+    def build_scan(self, scan, diagnostics, lagged, previous, dt):
+        current = self.extractor.extract(scan, diagnostics, lagged, previous, dt)
+        return self._build_scan(current, previous, dt), current
+
+    def spatial_scan(self, scan):
+        """A W=1 graph with no past reports, filter innovations or temporal edges."""
+        empty = dict.fromkeys(scan, RadarInnovations(0.0, 0))
+        current = self.extractor.extract(scan, empty, {})
+        graph = self._build_scan(current, None, None)
+        del graph[TEMPORAL]
+        return graph
 
     def _build_scan(self, current: ScanFeatures, previous: ScanFeatures | None, dt: float | None) -> HeteroData:
         graph = HeteroData()

@@ -104,15 +104,21 @@ class _EpisodeData:
     evaluation_bounds: tuple[int, int]
 
 
+def read_observations(archive):
+    """Decode only the archived observables, preserving the label-sidecar row order."""
+    times, names = archive["times_s"], archive["radar_names"]
+    positions, velocities = archive["radar_positions_m"], archive["radar_velocities_m_s"]
+    offsets, measurements = archive["detection_offsets"], archive["measurements"]
+    variances, snr = archive["measurement_variances"], archive["snr"]
+    reports = [Detection(z, v, s) for z, v, s in zip(measurements, variances, snr, strict=True)]
+    scans = [{name: RadarScan(positions[i, j], velocities[i, j], reports[row[j]:row[j + 1]])
+              for j, name in enumerate(names)} for i, row in enumerate(offsets)]
+    return scans, times, offsets
+
+
 def _read_episode(path: Path, builder: GraphBuilder, *, for_process: bool = False):
     with np.load(path, allow_pickle=False) as archive:
-        times, names = archive["times_s"], archive["radar_names"]
-        positions, velocities = archive["radar_positions_m"], archive["radar_velocities_m_s"]
-        offsets, measurements = archive["detection_offsets"], archive["measurements"]
-        variances, snr = archive["measurement_variances"], archive["snr"]
-        reports = [Detection(z, v, s) for z, v, s in zip(measurements, variances, snr, strict=True)]
-        scans = [{name: RadarScan(positions[i, j], velocities[i, j], reports[row[j]:row[j + 1]])
-                  for j, name in enumerate(names)} for i, row in enumerate(offsets)]
+        scans, times, offsets = read_observations(archive)
         graphs = builder.build_episode(scans, times)
         if for_process:
             # Transfer arrays through the pool without retaining shared-memory handles
