@@ -1,0 +1,81 @@
+# ==========================================
+# Python & Virtual Environments
+# ==========================================
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+*.so
+
+# ==========================================
+# Testing, Linting & Type Checking
+# ==========================================
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# ==========================================
+# Phase 2–4: Datasets, Cached Graphs & Checkpoints
+# (Ignore heavy binaries while keeping folder structure)
+# ==========================================
+data/raw_episodes/*
+!data/raw_episodes/.gitkeep
+
+data/processed_graphs/*
+!data/processed_graphs/.gitkeep
+
+data/checkpoints/*
+!data/checkpoints/.gitkeep
+
+*.npz
+*.npy
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.pickle
+*.h5
+*.hdf5
+
+# ==========================================
+# Phase 4–5: Evaluation & Dashboard Artifacts
+# (Ignore heavy evaluation dumps; keep final tables & figures)
+# ==========================================
+results/*
+!results/.gitkeep
+!results/benchmark_summary.csv
+!results/benchmark_table.tex
+!results/figures/
+results/figures/*
+!results/figures/.gitkeep
+!results/figures/*.pdf
+!results/figures/*.png
+
+.streamlit/secrets.toml
+
+# ==========================================
+# Logs, Temp Files, IDEs & OS Artifacts
+# ==========================================
+logs/
+*.log
+tmp/
+temp/
+.tmp*/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini

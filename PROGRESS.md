@@ -3,7 +3,10 @@
   - `python -m src.simulator.episode_runner` measured **4.48 m 3D position RMSE** on the default clean episode (seed 0). All five aircraft retained a confirmed track across all 60 scans at 1 s intervals, with no extra confirmed tracks.
   - The RMSE includes the first scan and uses a single aircraft-to-track assignment for the whole episode. A smoke run over seeds 0–15 yielded 2.92–5.95 m RMSE.
   - All 22 tests pass, including the original 16 physics and motion cases.
-- [ ] Phase 2: Attack Suite & Dataset (`1,200 episodes in data/raw_episodes/`)
+- [x] Phase 2 — Coordinated telemetry anomalies and Monte Carlo dataset generator
+  - All **34 tests** passed. The 16-episode smoke run and the 20-episode acceptance run completed with equal counts across all four classes. The acceptance dataset is in `data/raw_episodes/` with five episodes per class. The generator defaults to 1,200 episodes.
+  - Across the 15 anomaly episodes in the acceptance run, paired clean and degraded EKF results over scans 16–45 were **3.85 → 243.86 m mean OSPA** (63.3×), **4.07 → 7,642.89 m all-track 3D position RMSE**, and **4.07 → 6.04 m matched-aircraft RMSE**.
+  - Mean OSPA increased from 3.73 to 226.40 m for GhostInjection, 3.95 to 151.60 m for SyncRGPO, and 3.86 to 353.59 m for NodeCollusion. All-track RMSE measures every confirmed track against its nearest real aircraft. Matched-aircraft RMSE uses one-to-one position matches at each scan.
 - [ ] Phase 3: Graph Builder & ST-GAT (`Val Macro-F1 > 0.94, Trust AUROC > 0.96`)
 - [ ] Phase 4: Trust-Weighted EKF & Baselines (`results/benchmark_summary.csv`)
 - [ ] Phase 5: 300-DPI Figures & Streamlit Dashboard (`results/figures/` + `dashboard/app.py`)
