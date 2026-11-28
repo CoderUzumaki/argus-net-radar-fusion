@@ -1,2 +1,26 @@
-# Reserved for a later phase.
-attacks: []
+# One-based scan numbers, inclusive. Times in an episode are zero-based seconds.
+active_scans: [16, 45]
+
+ghost_injection:
+  radar_count_range: [2, 3]
+  max_station_separation_m: 72000
+  start_position_m: [49000, 51000, 6500]
+  start_jitter_m: [2500, 2500, 600]
+  velocity_m_s: [135, -90, 4]
+  rcs_m2: 5.0
+
+sync_rgpo:
+  drag_acceleration_m_s2: 12.0
+
+node_collusion:
+  spatial_bias_m: [1200, -900, 400]
+
+evaluation:
+  ospa_order: 2
+  ospa_cutoff_m: 500.0
+
+dataset:
+  n_episodes: 1200
+  max_workers: 4
+  validation_fraction: 0.15
+  test_fraction: 0.15

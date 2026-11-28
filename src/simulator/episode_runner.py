@@ -37,9 +37,12 @@ class Episode:
     scans: list[dict[str, RadarScan]]  # One mapping from station name to reports per scan
 
 
+DetectionSources = list[dict[str, list[int | None]]]
+
+
 def _observe(states, origin, velocity, radar, elevation_limits, floor_var, noise_var, rng):
     reports = []
-    for state, mean_rcs in states:
+    for aircraft, (state, mean_rcs) in enumerate(states):
         position = state[::2]
         distance, azimuth, elevation = cartesian_to_spherical(position, origin)
         if not (0 < distance <= radar["max_range_m"]
@@ -55,7 +58,7 @@ def _observe(states, origin, velocity, radar, elevation_limits, floor_var, noise
         if z[0] <= 0:
             continue
         z[1] = (z[1] + np.pi) % (2 * np.pi) - np.pi
-        reports.append(Detection(z, variance, snr))
+        reports.append((Detection(z, variance, snr), aircraft))
 
     for _ in range(rng.poisson(radar["clutter_mean_per_scan"])):
         # Uniform in the covered volume (r³ and sin(elevation) are uniform).
@@ -67,13 +70,21 @@ def _observe(states, origin, velocity, radar, elevation_limits, floor_var, noise
             rng.uniform(-limit, limit),
         ])
         snr = radar["min_snr"] + rng.exponential()
-        reports.append(Detection(z, floor_var + noise_var / snr, snr))
+        reports.append((Detection(z, floor_var + noise_var / snr, snr), None))
     rng.shuffle(reports)
-    return RadarScan(origin, velocity, reports)
+    return RadarScan(origin, velocity, [report for report, _ in reports]), [source for _, source in reports]
 
 
 def run_episode(seed: int | None = None, config_path: Path = DEFAULT_SCENARIO) -> Episode:
     """Return seeded truth and shuffled, unlabeled observations at each scan time."""
+    episode, _ = run_episode_with_sources(seed, config_path)
+    return episode
+
+
+def run_episode_with_sources(
+    seed: int | None = None, config_path: Path = DEFAULT_SCENARIO,
+) -> tuple[Episode, DetectionSources]:
+    """Return the clean episode and simulation-only source indices, including None for clutter."""
     with config_path.open(encoding="utf-8") as stream:
         config = yaml.safe_load(stream)
     seed = config["episode_seed"] if seed is None else seed
@@ -85,16 +96,20 @@ def run_episode(seed: int | None = None, config_path: Path = DEFAULT_SCENARIO) -
     floor_var = np.square(radar["noise_floor_std"])
     noise_var = np.square(radar["unit_snr_std"])
     scans = []
+    sources = []
     for index, time_s in enumerate(times):
         states = [(path.states[index], path.rcs_m2) for path in truth]
         scan = {}
+        source_scan = {}
         for name, station in radar["stations"].items():
             velocity = np.asarray(station["velocity_m_s"], dtype=float)
             origin = np.asarray(station["position_m"]) + time_s * velocity
-            scan[name] = _observe(states, origin, velocity, radar, elevation_limits,
-                                  floor_var, noise_var, rng)
+            scan[name], source_scan[name] = _observe(
+                states, origin, velocity, radar, elevation_limits, floor_var, noise_var, rng,
+            )
         scans.append(scan)
-    return Episode(times, truth, scans)
+        sources.append(source_scan)
+    return Episode(times, truth, scans), sources
 
 
 def position_rmse(truth: list[Trajectory], estimates: list[dict]) -> float:
