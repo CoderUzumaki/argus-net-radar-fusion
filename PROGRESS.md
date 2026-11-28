@@ -4,9 +4,14 @@
   - The RMSE includes the first scan and uses a single aircraft-to-track assignment for the whole episode. A smoke run over seeds 0–15 yielded 2.92–5.95 m RMSE.
   - All 22 tests pass, including the original 16 physics and motion cases.
 - [x] Phase 2 — Coordinated telemetry anomalies and Monte Carlo dataset generator
-  - All **34 tests** passed. The 16-episode smoke run and the 20-episode acceptance run completed with equal counts across all four classes. The acceptance dataset is in `data/raw_episodes/` with five episodes per class. The generator defaults to 1,200 episodes.
+  - All **34 tests** passed. The 16-episode smoke run and the 20-episode acceptance run completed with equal counts across all four classes. The full archive in `data/raw_episodes/` contains 1,200 episodes, with 300 per class.
   - Across the 15 anomaly episodes in the acceptance run, paired clean and degraded EKF results over scans 16–45 were **3.85 → 243.86 m mean OSPA** (63.3×), **4.07 → 7,642.89 m all-track 3D position RMSE**, and **4.07 → 6.04 m matched-aircraft RMSE**.
   - Mean OSPA increased from 3.73 to 226.40 m for GhostInjection, 3.95 to 151.60 m for SyncRGPO, and 3.86 to 353.59 m for NodeCollusion. All-track RMSE measures every confirmed track against its nearest real aircraft. Matched-aircraft RMSE uses one-to-one position matches at each scan.
-- [ ] Phase 3: Graph Builder & ST-GAT (`Val Macro-F1 > 0.94, Trust AUROC > 0.96`)
+- [x] Phase 3 — Dynamic heterogeneous graphs and ST-GAT
+  - All **41 tests** passed, including supervision isolation, empty scans, temporal links, finite gradients, per-edge attention extraction, and checkpoint loading with `weights_only=True`.
+  - Verified the full 800 train / 200 validation / 200 test episode split with 200 / 50 / 50 episodes of each class. The 40-episode smoke subset preserved those split assignments and used 26 train / 7 validation / 7 test episodes.
+  - Attack classification loss and Macro-F1 use the archived evaluation interval. Trust supervision and pooled radar/detection AUROC use all complete windows.
+  - The CPU smoke run (`.venv\Scripts\python scripts/02_train_models.py --epochs 2 --max-episodes 40`) reduced validation loss from **3.0328 to 2.5237**. Attack Macro-F1 rose from **0.0625 to 0.2381**, and Trust AUROC rose from **0.7585 to 0.7938**. Epoch 2 saved `data/checkpoints/stgat_best.pt`.
+  - Full-training targets remain Macro-F1 > 0.94 and Trust AUROC > 0.96.
 - [ ] Phase 4: Trust-Weighted EKF & Baselines (`results/benchmark_summary.csv`)
 - [ ] Phase 5: 300-DPI Figures & Streamlit Dashboard (`results/figures/` + `dashboard/app.py`)

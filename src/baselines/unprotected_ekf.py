@@ -28,6 +28,12 @@ class _Track:
     missed_scans: int = 0
 
 
+@dataclass(frozen=True)
+class RadarInnovations:
+    mean_distance: float  # Mean pre-update Mahalanobis innovation magnitude.
+    unmatched_count: int
+
+
 def _basis(azimuth, elevation):
     """Orthonormal radial, azimuthal and elevational directions."""
     ca, sa = np.cos(azimuth), np.sin(azimuth)
@@ -104,14 +110,16 @@ def _associate(tracks, radar, gate):
         costs[row] = np.where(distances <= gate, distances, forbidden)
 
     rows, cols = linear_sum_assignment(costs)
-    return [(ids[i], j, projections[i]) for i, j in zip(rows, cols) if costs[i, j] <= gate]
+    return [(ids[i], j, projections[i], float(np.sqrt(costs[i, j])))
+            for i, j in zip(rows, cols) if costs[i, j] <= gate]
 
 
 def track_scans(
     scans: list[dict[str, RadarScan]], times_s: NDArray[np.float64],
     config_path: Path = DEFAULT_SCENARIO,
+    *, innovations: list[dict[str, RadarInnovations]] | None = None,
 ) -> list[dict[int, NDArray[np.float64]]]:
-    """Return confirmed track ID -> [x,vx,y,vy,z,vz] for each scan, using reports only."""
+    """Return confirmed track states and optionally collect per-station diagnostics."""
     with config_path.open(encoding="utf-8") as stream:
         settings = yaml.safe_load(stream)["ekf"]
     if len(times_s) != len(scans) or not np.all(np.isfinite(times_s)) or np.any(np.diff(times_s) <= 0):
@@ -130,9 +138,11 @@ def track_scans(
                 track.ekf.F, track.ekf.Q = transition, noise
                 track.ekf.predict()
                 track.missed_scans += 1
-        for radar in scan.values():
+        scan_innovations = {}
+        for name, radar in scan.items():
             assigned = set()
-            for key, j, (expected, h) in _associate(tracks, radar, gate):
+            distances = []
+            for key, j, (expected, h), distance in _associate(tracks, radar, gate):
                 report = radar.detections[j]
                 track = tracks[key]
                 # Both values were linearized at this track's current prior.
@@ -141,10 +151,19 @@ def track_scans(
                 track.hits += 1
                 track.missed_scans = 0
                 assigned.add(j)
+                distances.append(distance)
+            if innovations is not None:
+                scan_innovations[name] = RadarInnovations(
+                    sum(distances) / len(distances) if distances else 0.0,
+                    len(radar.detections) - len(assigned),
+                )
             for j, report in enumerate(radar.detections):
                 if j not in assigned:
                     tracks[next_id] = _initiate(report, radar, settings["initial_tangential_velocity_std_m_s"])
                     next_id += 1
+
+        if innovations is not None:
+            innovations.append(scan_innovations)
 
         confirmed = {}
         for key, track in list(tracks.items()):
