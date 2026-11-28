@@ -1,0 +1,7 @@
+# Phase 1 runtime and verification (Python 3.11+)
+numpy>=2,<3
+scipy>=1.14,<2
+stonesoup==1.9.1
+filterpy==1.4.5
+PyYAML>=6,<7
+pytest>=8
