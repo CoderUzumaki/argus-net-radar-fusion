@@ -1,0 +1,9 @@
+# Model dimensions from the plan. Reserved for a later phase.
+model:
+  temporal_window: 5
+  attention_heads: 4
+  hidden_dim: 64
+  gru_layers: 2
+loss:
+  trust_weight: 2.0
+  smoothness_weight: 0.1

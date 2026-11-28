@@ -1,0 +1,37 @@
+airspace:
+  extent_m: [100000, 100000, 15000]
+scan:
+  count: 60
+  interval_s: 1.0
+traffic:
+  count_range: [3, 5]
+  profiles:
+    large_airliner: {speed_m_s: 220, altitude_m: 10000, rcs_m2: 20, turn_deg_s: 0}
+    regional_jet: {speed_m_s: 160, altitude_m: 5000, rcs_m2: 5, turn_deg_s: 1}
+    small_uav: {speed_m_s: 18, altitude_m: 100, rcs_m2: 0.1, turn_deg_s: 3}
+
+episode_seed: 0
+radar:
+  max_range_m: 75000
+  elevation_limits_deg: [-2, 90]
+  # Linear SNR = calibration * instantaneous RCS (m²) / range (m)^4.
+  snr_calibration: 4.0e+21
+  min_snr: 1.0
+  # Independent instrument floor and SNR-dependent noise, in m, rad, rad, m/s.
+  noise_floor_std: [8.0, 0.0003, 0.00035, 0.4]
+  unit_snr_std: [85.0, 0.003, 0.0035, 9.0]
+  clutter_mean_per_scan: 2.0
+  clutter_doppler_limit_m_s: 300.0
+  stations:
+    west:  {position_m: [0, 50000, 20], velocity_m_s: [0, 0, 0]}
+    east:  {position_m: [100000, 50000, 20], velocity_m_s: [0, 0, 0]}
+    south: {position_m: [50000, 0, 20], velocity_m_s: [0, 0, 0]}
+    north: {position_m: [50000, 100000, 20], velocity_m_s: [0, 0, 0]}
+    mobile_sw: {position_m: [30000, 30000, 5], velocity_m_s: [8, 0, 0]}
+    mobile_ne: {position_m: [70000, 70000, 5], velocity_m_s: [0, -8, 0]}
+ekf:
+  acceleration_std_m_s2: 4.0
+  initial_tangential_velocity_std_m_s: 220.0
+  gate_probability: 0.9999
+  confirmation_hits: 2
+  max_missed_scans: 4
