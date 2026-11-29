@@ -1,9 +1,55 @@
-# Model dimensions from the plan. Reserved for a later phase.
+graph:
+  association_gate_m: 5000.0
+  temporal_speed_limit_m_s: 350.0
+  temporal_position_margin_m: 550.0
+  clutter_density_volume_m3: 1.0e+12  # Report density per 1,000 km³.
+  position_variance_floor_m2: 1.0e-6  # Regularize the Cartesian covariance at vertical LOS.
+
+dataset:
+  seed: 0
+  split_weights: {train: 4, val: 1, test: 1}
+  preprocess_workers: 4
+
 model:
   temporal_window: 5
   attention_heads: 4
+  spatial_layers: 2
+  spatial_dim: 32
   hidden_dim: 64
   gru_layers: 2
+  dropout: 0.1
+  # Column-wise references for model input conditioning. Graphs retain physical units.
+  radar_scales: [1.0, 1.0, 1.0, 6.0, 2.0, 2.0]
+  detection_scales: [50000.0, 50000.0, 10000.0, 200.0, 1.0, 1.0, 1.0, 1.0, 1.0, 15.0]
+  edge_scales:
+    observes: [100.0, 1.0]
+    associates: [500.0, 10.0, 100.0, 100.0]
+    temporal: [10.0, 0.005]
+
 loss:
   trust_weight: 2.0
   smoothness_weight: 0.1
+  untrusted_weight: 8.0  # Balance the minority of altered reports and stations.
+
+training:
+  epochs: 30
+  batch_size: 32
+  learning_rate: 0.002
+  weight_decay: 0.0001
+  gradient_clip: 5.0
+  cpu_threads: 2
+  window_block_size: 8
+  episode_group_size: 8
+
+baselines:
+  epochs: 3
+  cnn_channels: 24
+  cnn_kernel: 5
+  static_dim: 16
+  static_heads: 2
+  static_layers: 2
+  consensus_radius_m: 180.0
+  consensus_doppler_m_s: 160.0
+  consensus_min_peer_radars: 2
+  eval_workers: 4
+  severity_levels: [0.25, 0.50, 1.0]
