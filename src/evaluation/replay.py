@@ -30,6 +30,18 @@ def test_partition():
     return split_episodes(ROOT / "data/raw_episodes", load_train_config()["dataset"])["test"]
 
 
+def scenario_replay_paths():
+    """Select one held-out replay per scenario, using the bundled demos on Cloud."""
+    if not any(path.is_file() for path in (ROOT / "data/raw_episodes").glob("*.npz")):
+        return {scenario.name: ROOT / "data/demo_episodes" / f"{scenario.name}.npz"
+                for scenario in EpisodeClass}
+
+    paths = {}
+    for episode in test_partition():
+        paths.setdefault(EpisodeClass(episode.episode_class).name, episode.path)
+    return paths
+
+
 def load_model(checkpoint=CHECKPOINT):
     config = load_train_config()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

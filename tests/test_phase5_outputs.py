@@ -1,6 +1,7 @@
 """Artifact and interaction checks against the held-out archive and trained weights."""
 
 from io import BytesIO
+from shutil import copyfile
 
 import numpy as np
 import pytest
@@ -11,6 +12,7 @@ from streamlit.testing.v1 import AppTest
 
 from dashboard import app
 from src.evaluation import plot_paper_figs as paper
+from src.evaluation import replay as replay_module
 from src.evaluation.replay import CHECKPOINT, FUSION, ROOT, UNPROTECTED, EpisodeClass, read_episode, test_partition as partition
 
 
@@ -23,6 +25,28 @@ EXPECTED_FIGURES = (
 @pytest.fixture(scope="module")
 def episodes():
     return partition()
+
+
+def test_dashboard_uses_demo_archives_with_only_gitkeep(tmp_path, monkeypatch):
+    raw = tmp_path / "data/raw_episodes"
+    raw.mkdir(parents=True)
+    (raw / ".gitkeep").touch()
+    demos = tmp_path / "data/demo_episodes"
+    demos.mkdir()
+    for scenario in EpisodeClass:
+        filename = f"{scenario.name}.npz"
+        copyfile(ROOT / "data/demo_episodes" / filename, demos / filename)
+    monkeypatch.setattr(replay_module, "ROOT", tmp_path)
+    monkeypatch.setattr(replay_module, "split_episodes",
+                        lambda *args: pytest.fail("Demo selection called split_episodes"))
+
+    paths = app.scenario_paths(raw.stat().st_mtime_ns)
+    assert set(paths) == {scenario.name for scenario in EpisodeClass}
+    for scenario in EpisodeClass:
+        path = paths[scenario.name]
+        assert path == demos / f"{scenario.name}.npz"
+        with np.load(path, allow_pickle=False) as data:
+            assert int(data["episode_class"]) == scenario
 
 
 def test_five_paired_publication_exports(tmp_path, episodes, monkeypatch):

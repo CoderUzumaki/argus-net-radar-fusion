@@ -47,6 +47,13 @@ data/checkpoints/*
 *.h5
 *.hdf5
 
+# Runtime assets for the Streamlit Community Cloud dashboard
+!data/demo_episodes/Normal.npz
+!data/demo_episodes/GhostInjection.npz
+!data/demo_episodes/SyncRGPO.npz
+!data/demo_episodes/NodeCollusion.npz
+!data/checkpoints/stgat_best.pt
+
 # ==========================================
 # Phase 4–5: Evaluation & Dashboard Artifacts
 # (Ignore heavy evaluation dumps; keep final tables & figures)

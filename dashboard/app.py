@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.evaluation.replay import (
     CHECKPOINT, FUSION, ROOT, UNPROTECTED, EpisodeClass, load_model, replay,
-    station_layout, test_partition, track_paths,
+    scenario_replay_paths, station_layout, track_paths,
 )
 from src.graph.graph_builder import load_train_config
 
@@ -28,10 +28,7 @@ def checkpoint_model(checkpoint_revision):
 
 @st.cache_data(show_spinner=False)
 def scenario_paths(archive_revision):
-    paths = {}
-    for episode in test_partition():
-        paths.setdefault(EpisodeClass(episode.episode_class).name, episode.path)
-    return paths
+    return scenario_replay_paths()
 
 
 @st.cache_data(show_spinner="Replaying 60 scans with both trackers…", max_entries=24)
