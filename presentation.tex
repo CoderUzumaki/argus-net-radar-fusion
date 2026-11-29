@@ -1,0 +1,503 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% ==========================================
+% Theme & Academic Color Palette
+% ==========================================
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\definecolor{NavyPrimary}{RGB}{15, 44, 89}
+\definecolor{TealAccent}{RGB}{0, 121, 107}
+\definecolor{SlateDark}{RGB}{38, 50, 56}
+\definecolor{LightTint}{RGB}{240, 244, 248}
+\definecolor{AlertRed}{RGB}{183, 28, 28}
+
+\setbeamercolor{palette primary}{bg=NavyPrimary, fg=white}
+\setbeamercolor{palette secondary}{bg=TealAccent, fg=white}
+\setbeamercolor{palette tertiary}{bg=SlateDark, fg=white}
+\setbeamercolor{structure}{fg=NavyPrimary}
+\setbeamercolor{frametitle}{bg=NavyPrimary, fg=white}
+\setbeamercolor{block title}{bg=NavyPrimary, fg=white}
+\setbeamercolor{block body}{bg=LightTint, fg=SlateDark}
+\setbeamercolor{block title example}{bg=TealAccent, fg=white}
+\setbeamercolor{block body example}{bg=LightTint, fg=SlateDark}
+\setbeamercolor{block title alerted}{bg=AlertRed, fg=white}
+\setbeamercolor{block body alerted}{bg=LightTint, fg=SlateDark}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% ==========================================
+% Packages
+% ==========================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+
+% Helper macro to embed figures if present locally, or show clean placeholder
+\newcommand{\embedfig}[3]{%
+  \IfFileExists{#1}{%
+    \includegraphics[width=#2, height=#3, keepaspectratio]{#1}%
+  }{%
+    \fbox{\parbox[c][#3][c]{#2}{\centering\small\texttt{#1}}}%
+  }%
+}
+
+% ==========================================
+% Metadata
+% ==========================================
+\title[ARGUS-Net]{Coordinated Attack Detection and Mitigation Framework for Multi-Sensor Radar Systems Using GNNs and Trust-Aware Sensor Fusion}
+\subtitle{ARGUS-Net: Academic Airspace Surveillance \& Multi-Sensor Fusion Cybersecurity}
+\author{Abhinav Mishra}
+\institute[NIT Raipur]{Department of Computer Science and Engineering \\ National Institute of Technology (NIT) Raipur}
+\date{November 2026}
+
+\begin{document}
+
+% ------------------------------------------
+% SLIDE 1: Title & End-to-End Architecture
+% ------------------------------------------
+\begin{frame}
+  \titlepage
+  \vspace{-0.35cm}
+  \begin{center}
+    \begin{tikzpicture}[
+      node distance=0.55cm,
+      box/.style={rectangle, rounded corners=3pt, draw=NavyPrimary, fill=LightTint, thick, minimum height=0.85cm, minimum width=2.85cm, align=center, font=\scriptsize\bfseries}
+    ]
+      \node[box] (s1) {1. Radar Physics\\Simulator\\(\texttt{stonesoup})};
+      \node[box, right=of s1] (s2) {2. Dynamic\\HeteroGraph $\mathcal{G}_t$\\(\texttt{PyG HeteroData})};
+      \node[box, right=of s2] (s3) {3. Spatio-Temporal\\GAT (\texttt{ST-GAT})\\(Attack + Trust $\hat{\tau}$)};
+      \node[box, right=of s3] (s4) {4. Trust-Weighted\\EKF (\texttt{TW-EKF})\\($R_{\text{eff}} \propto \hat{\tau}^{-\gamma}$)};
+      \draw[-{Stealth[length=2.2mm]}, thick, NavyPrimary] (s1) -- (s2);
+      \draw[-{Stealth[length=2.2mm]}, thick, NavyPrimary] (s2) -- (s3);
+      \draw[-{Stealth[length=2.2mm]}, thick, NavyPrimary] (s3) -- (s4);
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 2: Problem Statement & Threat Model
+% ------------------------------------------
+\begin{frame}{Problem Statement: Coordinated Deception in Multi-Radar Networks}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Why Single-Sensor Defenses Fail}
+        \begin{itemize}
+          \item Modern Air Traffic Control (ATC) fuses overlapping multi-static radar networks.
+          \item Single-radar detectors lack cross-spatial and cross-kinematic consensus.
+          \item Synchronized deception across $\ge 2$ nodes defeats classical majority voting and corrupts global tracking.
+        \end{itemize}
+      \end{block}
+      \vspace{0.15cm}
+      \begin{exampleblock}{Evaluation Window Protocol ($T = 60$ Scans)}
+        \begin{itemize}
+          \item $t \in [1, 15]$: Clean baseline flight
+          \item $t \in [16, 45]$: Active coordinated anomaly
+          \item $t \in [46, 60]$: Post-attack track recovery
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{alertblock}{Three Coordinated Telemetry Attack Modes}
+        \begin{enumerate}
+          \item \textbf{Coordinated Ghost Injection (DRFM):}\\
+          2--3 adjacent radars project a synchronized phantom aircraft; overlapping honest radars report empty sky.
+          \vspace{0.12cm}
+          \item \textbf{Synchronized RGPO / VGPO:}\\
+          2 radars apply quadratic range drag to a real aircraft while decoupling Doppler velocity $v_r$ from range rate $\dot{r}$.
+          \vspace{0.12cm}
+          \item \textbf{Byzantine Node Collusion:}\\
+          2 compromised stations inject a shared 3D spatial bias vector across all common targets to frame honest nodes.
+        \end{enumerate}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 3: Literature Gap & Positioning
+% ------------------------------------------
+\begin{frame}{Literature Gap \& Comparative Positioning}
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.35}
+    \small
+    \begin{tabular}{p{3.4cm} p{4.2cm} p{5.4cm}}
+      \toprule
+      \textbf{Paradigm} & \textbf{Core Mechanism} & \textbf{Key Limitation Under Coordinated Attack} \\
+      \midrule
+      Single-Radar 2D CNNs & Local Range-Doppler spectrogram classification & Blind to cross-station geometric inconsistency; fails on spatially consistent DRFM ghosts. \\
+      \midrule
+      Geometric Consensus Voting & Non-ML 3D spatial residual thresholding & Breaks down when $\ge 2$ colluding radars outvote an isolated honest sensor; drops tracks. \\
+      \midrule
+      Binary Node Blacklisting & Hard removal of flagged radar stations & Discards valid measurements on unaffected targets and destabilizes coverage geometry. \\
+      \midrule
+      \textbf{ARGUS-Net (Ours)} & \textbf{Heterogeneous ST-GAT + Continuous TW-EKF} & \textbf{Assigns fine-grained per-detection trust $\hat{\tau}_{i,k}(t) \in [0,1]$ and inflates covariance $R^{\text{eff}}$ smoothly.} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 4: Stage 1 - Radar-Physics Simulator
+% ------------------------------------------
+\begin{frame}{Stage 1: Physics-Grounded Multi-Radar Simulator (\texttt{stonesoup})}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{block}{Airspace \& Sensor Topology}
+        \begin{itemize}
+          \item \textbf{Sector:} $100\text{ km} \times 100\text{ km} \times 15\text{ km}$, $\Delta t = 1.0\text{ s}$.
+          \item \textbf{Network ($N=6$):} 4 fixed perimeter ATC radars + 2 mobile gap-filler units ($R_{\max} = 75\text{ km}$).
+          \item \textbf{Targets ($3$--$5$):} Wide-body transport ($20\text{ m}^2$), regional jet ($5\text{ m}^2$), inspection UAV ($0.1\text{ m}^2$).
+          \item \textbf{Clutter:} $\lambda_{\text{clutter}} \sim \text{Poisson}(2)$ false alarms per station per scan.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{block}{Governing Radar Physics Equations}
+        \textbf{1. Spherical Range \& Radial Doppler Coupling:}
+        \begin{equation}
+          r = \|\mathbf{p}_k - \mathbf{p}_i\|_2 + \eta_r, \quad
+          v_r = \frac{(\mathbf{v}_k - \mathbf{v}_i)\cdot(\mathbf{p}_k - \mathbf{p}_i)}{r} + \eta_v
+        \end{equation}
+        \textbf{2. Fourth-Power Radar Range SNR Decay:}
+        \begin{equation}
+          \text{SNR}_{i,k} = \text{SNR}_0 \left(\frac{\sigma_{\text{RCS}}}{r^4}\right), \quad \Sigma_{i,k} \propto \text{SNR}_{i,k}^{-1}
+        \end{equation}
+        \textbf{3. Quadratic Range-Gate Pull-Off (Sync-RGPO):}
+        \begin{equation}
+          \Delta r(t) = \frac{1}{2} a_{\text{drag}} (t - t_0)^2
+        \end{equation}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 5: Stage 2 - Dynamic Heterogeneous Graph
+% ------------------------------------------
+\begin{frame}{Stage 2: Dynamic Heterogeneous Graph Representation ($\mathcal{G}_t$)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Node Types (Strictly Observable — Zero Label Leakage)}
+        \begin{itemize}
+          \item \textbf{\texttt{radar} Nodes ($N=6$, $\mathbf{x}_i^{\text{rad}} \in \mathbb{R}^6$):}\\
+          Normalized 3D coordinates $(x_i, y_i, z_i)$, active detection count, lagged EKF innovation residual, local clutter density.
+          \item \textbf{\texttt{detection} Nodes ($M_t$, $\mathbf{x}_{i,k}^{\text{det}} \in \mathbb{R}^{10}$):}\\
+          Cartesian position $(x, y, z)$, radial Doppler $v_r$, line-of-sight unit vector $\mathbf{u}_{\text{LOS}}$, $\text{SNR}$, estimated $\text{RCS}$, and Range--Doppler residual.
+        \end{itemize}
+      \end{block}
+      \vspace{0.1cm}
+      \begin{exampleblock}{Three Relational Edge Sets}
+        \begin{enumerate}
+          \item \texttt{(radar, observes, detection)}: Sensor-to-report ownership.
+          \item \texttt{(detection, associates, detection)}: Cross-radar pairs within $5\text{ km}$ gate.
+          \item \texttt{(detection, temporal, detection)}: Same-radar continuity ($t-1 \to t$).
+        \end{enumerate}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Range--Doppler Kinematic Residual}
+        \begin{equation}
+          \delta_{i,k}^{\text{RD}} = \left| \frac{r_{i,k}(t) - r_{i,k}(t-1)}{\Delta t} - v_{r,i,k}(t) \right|
+        \end{equation}
+        \vspace{0.1cm}
+        \small
+        \textbf{Physical Intuition:}
+        \begin{itemize}
+          \item Under honest motion, finite-difference range rate $\dot{r}$ matches Doppler $v_r$ up to sensor noise.
+          \item Under Sync-RGPO range drag, $\delta_{i,k}^{\text{RD}}$ spikes immediately, exposing kinematic inconsistency even when two radars collude.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 6: Stage 3 - ST-GAT Architecture & Loss
+% ------------------------------------------
+\begin{frame}{Stage 3: Spatio-Temporal Graph Attention Network (\texttt{ST-GAT})}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Two-Stage Neural Architecture}
+        \begin{itemize}
+          \item \textbf{Sliding Window Input:} $W = 5$ consecutive graphs $[\mathcal{G}_{t-4}, \dots, \mathcal{G}_t]$.
+          \item \textbf{Spatial Encoder:} 2-layer \texttt{HeteroConv} with \texttt{GATv2Conv} (4 attention heads + residual skip connections) weighting cross-radar agreement.
+          \item \textbf{Temporal Aggregator:} 2-layer \texttt{GRU} ($d = 64$) capturing gradual RGPO drift and persistent collusion.
+          \item \textbf{Dual Heads:}
+            \begin{enumerate}
+              \item Graph-level 4-class attack classifier.
+              \item Per-detection \& per-station trust regressor $\hat{\tau} \in [0, 1]$.
+            \end{enumerate}
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{block}{Multi-Task Training Objective}
+        \begin{equation}
+          \begin{aligned}
+            \mathcal{L} &= \mathcal{L}_{\text{CE}}(\hat{y}_{\text{attack}}, y_{\text{attack}}) + \lambda_1 \mathcal{L}_{\text{BCE}}(\hat{\tau}, \tau_{\text{gt}}) \\
+            &\quad + \lambda_2 \frac{1}{|\mathcal{V}|}\sum_{v \in \mathcal{V}} \|\hat{\tau}_v(t) - \hat{\tau}_v(t-1)\|_2^2
+          \end{aligned}
+        \end{equation}
+        \vspace{0.1cm}
+        \small
+        \textbf{Hyperparameters \& Role:}
+        \begin{itemize}
+          \item $\lambda_1 = 2.0$: Prioritizes fine-grained trust calibration.
+          \item $\lambda_2 = 0.1$: Temporal smoothness penalty preventing oscillatory trust jitter inside the Kalman filter.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 7: Stage 4 - Trust-Weighted EKF
+% ------------------------------------------
+\begin{frame}{Stage 4: Trust-Weighted Extended Kalman Filter (\texttt{TW-EKF})}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Covariance Modulation \& Kalman Gain}
+        \begin{equation}
+          R_{i,k}^{\text{eff}}(t) = \frac{R_{i,k}}{\left(\hat{\tau}_{i,k}(t)\right)^\gamma + \epsilon}, \quad \gamma = 2.0, \; \epsilon = 10^{-3}
+        \end{equation}
+        \begin{equation}
+          K_t = P_{t|t-1} H^\top \left(H P_{t|t-1} H^\top + R_{i,k}^{\text{eff}}(t)\right)^{-1}
+        \end{equation}
+        \small
+        \begin{itemize}
+          \item \textbf{Honest Radar ($\hat{\tau} \approx 0.96$):} $R^{\text{eff}} \approx 1.08 R \implies$ normal state update.
+          \item \textbf{Spoofed Radar ($\hat{\tau} \to 0.05$):} $R^{\text{eff}} \approx 285 R \implies K_t \to 0$, neutralizing pull-off without dropping lock.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{exampleblock}{Trust-Weighted Track Initiation}
+        \begin{equation}
+          \sum_{s=t-2}^{t} \sum_{(i,k) \in \mathcal{A}_s} \hat{\tau}_{i,k}(s) \ge 2.2 \quad (\ge 2 \text{ distinct radars})
+        \end{equation}
+        \small
+        \begin{itemize}
+          \item Requires cumulative trust $\ge 2.2$ across at least 2 distinct stations over 3 consecutive scans before confirming a global track.
+          \item Mathematically prevents coordinated DRFM ghost blips ($\hat{\tau} \approx 0$) from spawning false tracks.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 8: Experimental Protocol & OSPA Metric
+% ------------------------------------------
+\begin{frame}{Experimental Protocol \& Evaluation Metrics}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Monte Carlo Dataset \& Splits}
+        \begin{itemize}
+          \item \textbf{1,200 Episodes:} Balanced across 4 classes (300 each: \texttt{Normal}, \texttt{GhostInjection}, \texttt{SyncRGPO}, \texttt{NodeCollusion}).
+          \item \textbf{Stratified Split:} 800 Train / 200 Val / 200 Held-Out Test (50 per class; 4,500 active anomaly scans).
+          \item \textbf{Validation Performance:} Attack Macro-F1 = \textbf{0.9734}, Trust AUROC = \textbf{0.9972}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{block}{OSPA Distance ($p = 2, \; c = 500\text{ m}$)}
+        \begin{equation}
+          \bar{d}_p^{(c)}(X, Y) = \left( \frac{1}{n} \left( \min_{\pi \in \Pi_n} \sum_{i=1}^{m} d^{(c)}(x_i, y_{\pi(i)})^p + c^p (n - m) \right) \right)^{\frac{1}{p}}
+        \end{equation}
+        \small
+        \begin{itemize}
+          \item Gold-standard multi-target radar metric unifying \textbf{localization error} and \textbf{cardinality error} (false/missed tracks) under cutoff $c = 500\text{ m}$.
+          \item Paired with False Track Rate (FTR), Attack Macro-F1, Attack-Window AUPRC, and Time-to-Detect (TTD).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 9: Main Benchmark Results (200 Test Episodes)
+% ------------------------------------------
+\begin{frame}{Quantitative Benchmark Results (200 Held-Out Test Episodes)}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.25}
+        \scriptsize
+        \begin{tabular}{lcccc}
+          \toprule
+          \textbf{Method} & \textbf{OSPA (m)} & \textbf{OSPA Red.} & \textbf{Ghost FTR} & \textbf{Macro-F1} \\
+          \midrule
+          Unprotected EKF & 220.57 & --- & 100\% & --- \\
+          Geometric Consensus & 180.10 & 18.3\% & 14\% & --- \\
+          Single-Radar 1D-CNN & 181.60 & 17.7\% & 88\% & 0.412 \\
+          Static GAT ($W=1$) & 45.70 & 79.3\% & 6\% & 0.894 \\
+          \midrule
+          \textbf{ST-GAT Trust Fusion} & \textbf{11.40} & \textbf{94.83\%} & \textbf{0\% (0/50)} & \textbf{0.9711} \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      \vspace{0.1cm}
+      \begin{exampleblock}{Key Held-Out Test Highlights}
+        \begin{itemize}
+          \item \textbf{150/150} anomalies detected; mean TTD = \textbf{1.15 scans}.
+          \item Attack-window AUPRC: \textbf{0.99055} (anomaly-positive) and \textbf{0.99965} (trust-positive).
+          \item $4\times$ OSPA gain over Static GAT proves \texttt{GRU} memory necessity.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \embedfig{results/figures/fig5_benchmark_and_severity.pdf}{\textwidth}{0.74\textheight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 10: Temporal Resilience & 3D Trajectories
+% ------------------------------------------
+\begin{frame}{Temporal Resilience \& 3D Airspace Trajectory Comparison}
+  \begin{columns}[c]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \textbf{\scriptsize (a) 3D Trajectories Under \texttt{NodeCollusion}}\\[0.1cm]
+      \embedfig{results/figures/fig1_trajectory_comparison.pdf}{\textwidth}{0.68\textheight}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \textbf{\scriptsize (b) Mean OSPA Over Time ($n=150$ Anomaly Episodes)}\\[0.1cm]
+      \embedfig{results/figures/fig4_ospa_over_time.pdf}{\textwidth}{0.68\textheight}
+    \end{column}
+  \end{columns}
+  \vspace{0.1cm}
+  \centering\scriptsize
+  \texttt{Unprotected EKF} splits tracks (up to $\sim 290\text{ m}$ OSPA) and \texttt{Geometric Consensus} drops tracks; \texttt{ST-GAT} maintains continuous lock ($\sim 5$--$14\text{ m}$).
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 11: Model Explainability & Trust Timeline
+% ------------------------------------------
+\begin{frame}{Model Explainability \& Real-Time Trust Dynamics}
+  \begin{columns}[c]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \textbf{\scriptsize (a) Per-Station Trust Timeline ($t = 1 \dots 60$)}\\[0.1cm]
+      \embedfig{results/figures/fig2_trust_timeline.pdf}{\textwidth}{0.68\textheight}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \textbf{\scriptsize (b) Heterogeneous Attention \& Node Trust (Scan 30)}\\[0.1cm]
+      \embedfig{results/figures/fig3_gnn_attention.pdf}{\textwidth}{0.68\textheight}
+    \end{column}
+  \end{columns}
+  \vspace{0.1cm}
+  \centering\scriptsize
+  Compromised stations (\texttt{mobile sw *}, \texttt{mobile ne *}) drop from $\sim 0.96$ to $< 10^{-5}$ at scan 16 and recover above $0.999$ at scan 46.
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 12: Generalization Under Subtle Attacks
+% ------------------------------------------
+\begin{frame}{Generalization Under Subtle Attacks: Paired Severity Sweep}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Testing Physical Generalization (Frozen Checkpoint)}
+        \begin{itemize}
+          \item Evaluated frozen \texttt{ST-GAT} on 200 paired test episodes across unseen lower attack intensities ($0.25\times$, $0.50\times$, $1.00\times$).
+          \item Smooth, monotonic performance curve confirms physical Range--Doppler and geometric learning rather than threshold memorization.
+        \end{itemize}
+      \end{block}
+      \vspace{0.15cm}
+      \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.25}
+        \small
+        \begin{tabular}{cccc}
+          \toprule
+          \textbf{Severity} & \textbf{Unprotected EKF} & \textbf{ST-GAT Fusion} & \textbf{OSPA Reduction} \\
+          \midrule
+          $0.25\times$ & 272.75 m & \textbf{87.23 m} & \textbf{68.02\%} \\
+          $0.50\times$ & 240.05 m & \textbf{23.76 m} & \textbf{90.10\%} \\
+          $1.00\times$ & 220.57 m & \textbf{11.40 m} & \textbf{94.83\%} \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \embedfig{results/figures/fig5_benchmark_and_severity.pdf}{\textwidth}{0.74\textheight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 13: Interactive Dashboard Walkthrough
+% ------------------------------------------
+\begin{frame}{Interactive Surveillance \& Trust-Monitoring Dashboard}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Operator Controls (\texttt{Streamlit})}
+        \begin{itemize}
+          \item \textbf{Scenario Selector:} Switch across \texttt{Normal}, \texttt{GhostInjection}, \texttt{SyncRGPO}, and \texttt{NodeCollusion}.
+          \item \textbf{Severity Slider:} Scale attack intensity continuously ($0.25\times \to 1.00\times$).
+          \item \textbf{Scan Scrubber ($t = 1 \dots 60$):} Inspect onset ($t=16$) and recovery ($t=46$).
+          \item \textbf{Fusion Toggle:} Live A/B switch between \texttt{Unprotected EKF} and \texttt{ST-GAT Trust Fusion}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \begin{exampleblock}{Three Synchronized Real-Time Telemetry Views}
+        \begin{enumerate}
+          \item \textbf{3D Interactive Airspace (\texttt{Plotly}):}\\
+          Renders fixed/mobile radar stations, raw spherical detections, ghost blips, ground truth, and fused tracks.
+          \vspace{0.12cm}
+          \item \textbf{Live Graph Topology \& Trust Overlay:}\\
+          Displays the active \texttt{radar-detection} bipartite graph color-coded by predicted trust $\hat{\tau}_{i,k}(t)$.
+          \vspace{0.12cm}
+          \item \textbf{Diagnostics \& Trust Gauges:}\\
+          Live scan-by-scan OSPA error readout, 4-class attack probability bars, and per-station trust meters.
+        \end{enumerate}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------
+% SLIDE 14: Challenges, Limitations & Future Work
+% ------------------------------------------
+\begin{frame}{Engineering Challenges, Limitations \& Future Work}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Key Engineering Challenges Solved}
+        \begin{itemize}
+          \item \textbf{Zero Label Leakage:} Isolated ground-truth target IDs and attack flags outside \texttt{HeteroData} tensors.
+          \item \textbf{Track Initiation Integrity:} Prevented diffuse tentative tracks from stealing reports and discarding weak hits.
+          \item \textbf{CPU Scalability:} Pre-cached episode graphs in RAM for rapid multi-core training and inference.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{alertblock}{Current Limitations \& Future Directions}
+        \begin{itemize}
+          \item \textbf{Majority Collusion ($>50\%$ Compromised):}\\
+          Purely cross-radar consensus weakens if a network majority colludes; future work integrates ADS-B / inertial kinematics.
+          \item \textbf{Maneuvering Target Dynamics:}\\
+          Single Constant-Velocity EKF incurs brief lag during high-rate turns under single-radar coasting; extensible to \texttt{IMM-TW-EKF}.
+          \item \textbf{Hardware-in-the-Loop Deployment:}\\
+          Exporting \texttt{ST-GAT} to ONNX/TensorRT for sub-millisecond streaming radar fusion.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}

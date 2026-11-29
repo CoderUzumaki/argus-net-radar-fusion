@@ -25,6 +25,7 @@ from src.baselines import geometric_consensus, unprotected_ekf
 from src.baselines.single_radar_cnn import SingleRadarCNN
 from src.baselines.static_gat import StaticGAT
 from src.evaluation.metrics import TrackingErrors, tracking_errors
+from src.evaluation.replay import fusion_frames, stress_settings
 from src.fusion import trust_ekf
 from src.graph.dataset import read_observations, split_episodes
 from src.graph.graph_builder import GraphBuilder, load_train_config
@@ -139,24 +140,12 @@ def evaluate_methods(scans, times, models, builder, config, device):
         results.append(Prediction(trust_ekf.track_scans(scans, times, trust), classes.argmax(1).cpu().numpy(),
                                   radar.sigmoid().cpu().numpy().reshape(shape), reports))
 
-    # Feedback is causal: predict, build observable features, infer trust, then update.
-    tracker = trust_ekf.CentralizedEKF()
-    prior_features = None
-    lagged, summaries = {}, []
-    classes, radar_trust, report_trust, tracks = [], [], [], []
-    for i, (scan, time_s) in enumerate(zip(scans, times)):
-        tracker.predict(time_s)
-        dt = time_s - times[i - 1] if i else None
-        graph, prior_features = builder.build_scan(scan, tracker.prior_innovations(scan), lagged,
-                                                   prior_features, dt)
-        output, summaries = models["stgat"].predict_scan(graph.to(device), summaries)
-        cls, radar, detection = output
-        reports = detection.sigmoid().cpu().numpy()
-        confirmed, lagged = tracker.update(scan, trust_ekf.station_scores(scan, reports), diagnostics_needed=True)
-        tracks.append(confirmed)
-        classes.append(int(cls.argmax()))
-        radar_trust.append(radar.sigmoid().cpu().numpy())
-        report_trust.append(reports)
+    tracks, classes, radar_trust, report_trust = [], [], [], []
+    for frame in fusion_frames(scans, times, models["stgat"], builder, device):
+        tracks.append(frame.tracks)
+        classes.append(frame.probabilities.argmax())
+        radar_trust.append(frame.radar_trust)
+        report_trust.append(frame.detection_trust)
     results.append(Prediction(tracks, np.array(classes), np.stack(radar_trust), np.concatenate(report_trust)))
     return results
 
@@ -224,17 +213,6 @@ def score(scans, predictions, ref, evaluation):
         trust = np.concatenate((pred.radar.ravel(), pred.reports)).astype(np.float32)
         results.append(EpisodeScores(full, anomaly, classes, ref.label, delay, trust, gold, mask, confirmed))
     return results
-
-
-def stress_settings(settings, level):
-    """Scale the existing offline simulator's RCS, drag acceleration and translation."""
-    return {**settings,
-            "ghost_injection": {**settings["ghost_injection"],
-                                "rcs_m2": settings["ghost_injection"]["rcs_m2"] * level},
-            "sync_rgpo": {**settings["sync_rgpo"], "drag_acceleration_m_s2":
-                          settings["sync_rgpo"]["drag_acceleration_m_s2"] * level},
-            "node_collusion": {**settings["node_collusion"], "spatial_bias_m":
-                               np.asarray(settings["node_collusion"]["spatial_bias_m"]) * level}}
 
 
 def observation_digest(scans, times, ref):
